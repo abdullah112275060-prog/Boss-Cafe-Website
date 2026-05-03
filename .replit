@@ -20,5 +20,14 @@ path = "scripts/post-merge.sh"
 timeoutMs = 20000
 
 [[ports]]
+localPort = 8080
+externalPort = 8080
+
+[[ports]]
 localPort = 24570
 externalPort = 80
+
+[userenv]
+
+[userenv.shared]
+JWT_SECRET = "d5dfd410d2076548083db6b3f29859ba9933f3cab64d969195a8a3e116bb3aa43bb7148a78a1e1ee095973321799e494"

@@ -1,0 +1,86 @@
+Build a complete Node.js + Express backend API for "Boss Cafe" restaurant website. This will connect to the React frontend.
+
+TECH STACK:
+- Node.js + Express
+- MongoDB with Mongoose
+- JWT for authentication
+- bcryptjs for password hashing
+- cors, dotenv, express-validator
+- multer for image uploads (optional)
+
+PROJECT STRUCTURE:
+/server
+  /models
+    User.js
+    MenuItem.js
+    Order.js
+    RestaurantInfo.js
+  /routes
+    auth.js
+    menu.js
+    orders.js
+    settings.js
+  /middleware
+    auth.js (JWT verify)
+    admin.js (admin check)
+  /controllers
+    authController.js
+    menuController.js
+    orderController.js
+    settingsController.js
+  server.js
+  .env
+
+MODELS:
+
+User model: { username, email, password (hashed), role: ['admin','user'], createdAt }
+
+MenuItem model: { name, description, price, category, imageUrl, isAvailable, isSpecial, createdAt }
+
+Order model: { orderId, customerName, customerPhone, items: [{menuItem ref, quantity, price}], totalAmount, status: ['pending','preparing','ready','delivered'], createdAt }
+
+RestaurantInfo model: { name, tagline, address, phone, email, openingHours, socialLinks, activeTheme, themes: [{name, primaryColor, secondaryColor, accentColor}], isOpen }
+
+API ENDPOINTS:
+
+AUTH:
+POST /api/auth/login → returns JWT token
+POST /api/auth/register (admin only)
+GET /api/auth/me → get current user
+
+MENU:
+GET /api/menu → get all items (public)
+GET /api/menu/:id → single item (public)
+GET /api/menu/category/:category → by category (public)
+POST /api/menu → add item (admin only)
+PUT /api/menu/:id → update item (admin only)
+DELETE /api/menu/:id → delete item (admin only)
+
+ORDERS:
+GET /api/orders → all orders (admin only)
+GET /api/orders/:id → single order
+POST /api/orders → place new order (public)
+PUT /api/orders/:id/status → update status (admin only)
+
+SETTINGS:
+GET /api/settings → get restaurant info (public)
+PUT /api/settings → update restaurant info (admin only)
+PUT /api/settings/theme → update active theme (admin only)
+
+SEED DATA:
+Create a seed.js file that inserts:
+- 1 admin user: { username: "admin", password: "bosscafe123", role: "admin" }
+- Default restaurant info with 3 themes
+- 20 menu items across categories: Burgers, Drinks, Deals, Desserts, Sides (with Pakistani pricing in PKR)
+
+MIDDLEWARE:
+- JWT auth middleware
+- Admin role check middleware
+- Error handling middleware
+- Request logging
+
+CORS: Allow frontend origin
+
+Show complete working code for all files. Include package.json with all dependencies. Include .env.example. Include README with setup instructions.
+
+After backend is running, connect frontend by replacing the data.js mock data with API calls using axios or fetch. Show the updated React context files that fetch from this API.
