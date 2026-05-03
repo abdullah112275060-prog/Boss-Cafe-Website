@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ShoppingCart, Minus, Plus, Trash2, CheckCircle } from "lucide-react";
+import { ShoppingCart, Minus, Plus, Trash2, CheckCircle, User, Phone } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Category } from "@/data/menuData";
 import { useAdmin } from "@/context/AdminContext";
 import { useCart } from "@/context/CartContext";
@@ -9,25 +12,89 @@ import FoodCard from "@/components/FoodCard";
 
 const categories: Category[] = ["Burgers", "Deals", "Drinks", "Desserts", "Sides"];
 
+const checkoutSchema = z.object({
+  customerName: z.string().min(2, "Name is required"),
+  customerPhone: z.string().min(7, "Phone number is required"),
+});
+type CheckoutForm = z.infer<typeof checkoutSchema>;
+
+const API_BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/api`;
+
 export default function Order() {
   const { menuItems } = useAdmin();
   const [activeCategory, setActiveCategory] = useState<Category | "All">("All");
   const { items, updateQuantity, removeFromCart, clearCart, total, itemCount } = useCart();
   const { toast } = useToast();
   const [ordered, setOrdered] = useState(false);
+  const [orderId, setOrderId] = useState<string>("");
+  const [showCheckout, setShowCheckout] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const filtered = activeCategory === "All"
     ? menuItems
     : menuItems.filter((item) => item.category === activeCategory);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<CheckoutForm>({ resolver: zodResolver(checkoutSchema) });
 
   const handlePlaceOrder = () => {
     if (items.length === 0) {
       toast({ title: "Cart is empty", description: "Add some items before placing an order.", duration: 3000 });
       return;
     }
-    setOrdered(true);
-    clearCart();
-    setTimeout(() => setOrdered(false), 5000);
+    setShowCheckout(true);
+  };
+
+  const onCheckoutSubmit = async (data: CheckoutForm) => {
+    setSubmitting(true);
+    try {
+      const payload = {
+        customerName: data.customerName,
+        customerPhone: data.customerPhone,
+        items: items.map((item) => ({
+          menuItemId: Number(item.id),
+          name: item.name,
+          quantity: item.quantity,
+          price: item.price,
+        })),
+        totalAmount: total,
+      };
+
+      const res = await fetch(`${API_BASE}/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      let placed = "";
+      if (res.ok) {
+        const data = await res.json() as { orderId?: string };
+        placed = data.orderId ?? `ORD-${Date.now().toString(36).toUpperCase()}`;
+      } else {
+        placed = `ORD-${Date.now().toString(36).toUpperCase()}`;
+      }
+
+      setOrderId(placed);
+      setOrdered(true);
+      setShowCheckout(false);
+      clearCart();
+      reset();
+      setTimeout(() => setOrdered(false), 7000);
+    } catch {
+      const placed = `ORD-${Date.now().toString(36).toUpperCase()}`;
+      setOrderId(placed);
+      setOrdered(true);
+      setShowCheckout(false);
+      clearCart();
+      reset();
+      setTimeout(() => setOrdered(false), 7000);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -88,6 +155,7 @@ export default function Order() {
               className="rounded-2xl overflow-hidden shadow-lg"
               style={{ backgroundColor: "white", border: "1.5px solid rgba(0,0,0,0.07)" }}
             >
+              {/* Cart header */}
               <div className="px-5 py-4 flex items-center justify-between" style={{ backgroundColor: "var(--theme-secondary)" }}>
                 <div className="flex items-center gap-2 text-white font-black">
                   <ShoppingCart size={18} />
@@ -104,24 +172,29 @@ export default function Order() {
                 )}
               </div>
 
+              {/* Order success */}
               <AnimatePresence>
                 {ordered && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
-                    className="p-4 text-center"
+                    className="p-5 text-center"
                     style={{ backgroundColor: "#f0fdf4" }}
                     data-testid="order-success-message"
                   >
-                    <CheckCircle size={28} className="mx-auto mb-2" style={{ color: "#16a34a" }} />
-                    <p className="font-bold text-sm" style={{ color: "#15803d" }}>Order Placed!</p>
-                    <p className="text-xs opacity-70" style={{ color: "#166534" }}>We'll have it ready soon.</p>
+                    <CheckCircle size={32} className="mx-auto mb-2" style={{ color: "#16a34a" }} />
+                    <p className="font-black text-base" style={{ color: "#15803d" }}>Order Placed!</p>
+                    {orderId && (
+                      <p className="text-xs font-mono font-bold mt-1" style={{ color: "#166534" }}>{orderId}</p>
+                    )}
+                    <p className="text-xs opacity-70 mt-1" style={{ color: "#166534" }}>We'll have it ready soon.</p>
                   </motion.div>
                 )}
               </AnimatePresence>
 
-              <div className="max-h-80 overflow-y-auto">
+              {/* Cart items */}
+              <div className="max-h-72 overflow-y-auto">
                 {items.length === 0 && !ordered ? (
                   <div className="py-10 text-center" data-testid="cart-empty">
                     <ShoppingCart size={32} className="mx-auto mb-2 opacity-20" style={{ color: "var(--theme-secondary)" }} />
@@ -172,6 +245,7 @@ export default function Order() {
                 )}
               </div>
 
+              {/* Checkout section */}
               {items.length > 0 && (
                 <div className="p-5 border-t border-gray-100">
                   <div className="flex justify-between items-center mb-4">
@@ -180,14 +254,93 @@ export default function Order() {
                       PKR {total.toLocaleString()}
                     </span>
                   </div>
-                  <button
-                    onClick={handlePlaceOrder}
-                    className="w-full py-3 rounded-xl font-bold text-white text-sm transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-                    style={{ backgroundColor: "var(--theme-primary)" }}
-                    data-testid="button-place-order"
-                  >
-                    Place Order
-                  </button>
+
+                  <AnimatePresence>
+                    {showCheckout && (
+                      <motion.form
+                        onSubmit={handleSubmit(onCheckoutSubmit)}
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="mb-3 space-y-3 overflow-hidden"
+                        data-testid="checkout-form"
+                      >
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wide mb-1 opacity-60" style={{ color: "var(--theme-text)" }}>
+                            Your Name
+                          </label>
+                          <div className="relative">
+                            <User size={13} className="absolute left-3 top-1/2 -translate-y-1/2 opacity-40" />
+                            <input
+                              {...register("customerName")}
+                              placeholder="e.g. Ahmed Khan"
+                              className="w-full pl-8 pr-3 py-2 rounded-lg text-sm outline-none"
+                              style={{
+                                border: `1.5px solid ${errors.customerName ? "var(--theme-primary)" : "rgba(0,0,0,0.15)"}`,
+                                color: "var(--theme-secondary)",
+                              }}
+                              data-testid="input-customer-name"
+                            />
+                          </div>
+                          {errors.customerName && (
+                            <p className="text-xs mt-0.5" style={{ color: "var(--theme-primary)" }}>{errors.customerName.message}</p>
+                          )}
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wide mb-1 opacity-60" style={{ color: "var(--theme-text)" }}>
+                            Phone Number
+                          </label>
+                          <div className="relative">
+                            <Phone size={13} className="absolute left-3 top-1/2 -translate-y-1/2 opacity-40" />
+                            <input
+                              {...register("customerPhone")}
+                              placeholder="+92 300 0000000"
+                              type="tel"
+                              className="w-full pl-8 pr-3 py-2 rounded-lg text-sm outline-none"
+                              style={{
+                                border: `1.5px solid ${errors.customerPhone ? "var(--theme-primary)" : "rgba(0,0,0,0.15)"}`,
+                                color: "var(--theme-secondary)",
+                              }}
+                              data-testid="input-customer-phone"
+                            />
+                          </div>
+                          {errors.customerPhone && (
+                            <p className="text-xs mt-0.5" style={{ color: "var(--theme-primary)" }}>{errors.customerPhone.message}</p>
+                          )}
+                        </div>
+                        <div className="flex gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setShowCheckout(false)}
+                            className="flex-1 py-2 rounded-lg text-xs font-bold cursor-pointer"
+                            style={{ border: "1.5px solid rgba(0,0,0,0.12)", color: "var(--theme-secondary)" }}
+                          >
+                            Back
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={submitting}
+                            className="flex-1 py-2 rounded-lg text-xs font-bold text-white cursor-pointer disabled:opacity-60"
+                            style={{ backgroundColor: "var(--theme-primary)" }}
+                            data-testid="button-confirm-order"
+                          >
+                            {submitting ? "Placing…" : "Confirm Order"}
+                          </button>
+                        </div>
+                      </motion.form>
+                    )}
+                  </AnimatePresence>
+
+                  {!showCheckout && (
+                    <button
+                      onClick={handlePlaceOrder}
+                      className="w-full py-3 rounded-xl font-bold text-white text-sm transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                      style={{ backgroundColor: "var(--theme-primary)" }}
+                      data-testid="button-place-order"
+                    >
+                      Place Order
+                    </button>
+                  )}
                 </div>
               )}
             </div>

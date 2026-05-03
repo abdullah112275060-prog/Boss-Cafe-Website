@@ -1,0 +1,142 @@
+Build a complete full-stack restaurant website for "Boss Cafe" with frontend, admin panel, and backend API all in one project.
+
+TECH STACK:
+- Frontend: React + Tailwind CSS + React Router
+- Backend: Node.js + Express
+- Database: MongoDB (use mongoose)
+- Auth: JWT + bcryptjs
+- Run both with concurrently (one command starts everything)
+
+=== WEBSITE PAGES ===
+
+1. HOME PAGE
+- Full hero section: big food image (use https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=1200), heading "Welcome to Boss Cafe", tagline "Taste the Difference", two buttons: Order Now + View Menu
+- Featured menu section (show 6 popular items)
+- About section short
+- Footer with links and copyright
+
+2. MENU PAGE
+- Category filter tabs: Burgers, Drinks, Deals, Desserts, Sides
+- Food cards: image, name, description, price in PKR, Add to Cart button
+- At least 5 items per category
+
+3. ABOUT PAGE
+- Restaurant story, mission, team section
+
+4. CONTACT PAGE
+- Contact form (name, email, message)
+- Address, phone, email info
+
+5. ORDER PAGE
+- Cart with items, quantities, total in PKR
+- Place order form: name, phone
+- Submit order to backend
+
+=== 3 COLOR THEMES ===
+Theme switcher in navbar (3 colored circles to click):
+
+Theme 1 - Classic Red:
+  primary: #E63946, secondary: #1D3557, accent: #F4A261, bg: #FFFFFF
+
+Theme 2 - Dark Luxury:
+  primary: #E94560, secondary: #1A1A2E, accent: #F5A623, bg: #0F0F1A
+
+Theme 3 - Fresh Green:
+  primary: #2D6A4F, secondary: #1B1B1B, accent: #F4A261, bg: #F8FFF8
+
+All colors change smoothly on theme switch. Use React Context for theme.
+
+=== ADMIN PANEL (/admin) ===
+
+Login page at /admin/login:
+- Username: admin, Password: bosscafe123
+- JWT stored in localStorage
+
+Admin Dashboard at /admin/dashboard with sidebar:
+
+SIDEBAR LINKS:
+- Dashboard (stats)
+- Menu Manager
+- Theme Settings
+- Restaurant Info
+- Orders
+- Logout
+
+DASHBOARD: Cards showing total items, categories, orders count, open/closed toggle
+
+MENU MANAGER:
+- Table of all menu items with edit/delete buttons
+- Add new item modal: name, description, price, category, image URL, available toggle
+- Changes reflect live on main website
+
+THEME SETTINGS:
+- 3 theme cards showing colors
+- Click to set active theme
+- Changes reflect on main website immediately
+
+RESTAURANT INFO:
+- Edit: restaurant name, tagline, address, phone, email, hours, social links
+- Save updates main website
+
+ORDERS:
+- Table of all orders: ID, customer name, items, total, status
+- Update order status: Pending / Preparing / Ready / Delivered
+- Color coded status badges
+
+=== BACKEND API ===
+
+All routes:
+
+AUTH:
+POST /api/auth/login
+GET /api/auth/me
+
+MENU:
+GET /api/menu (public)
+POST /api/menu (admin only)
+PUT /api/menu/:id (admin only)
+DELETE /api/menu/:id (admin only)
+
+ORDERS:
+GET /api/orders (admin only)
+POST /api/orders (public - place order)
+PUT /api/orders/:id/status (admin only)
+
+SETTINGS:
+GET /api/settings (public)
+PUT /api/settings (admin only)
+
+=== DATABASE SEED ===
+Auto-seed on first run:
+- Admin user: username=admin, password=bosscafe123
+- 20 menu items with Pakistani pricing (PKR 200 to PKR 1500)
+- Default restaurant info
+- 3 themes saved in DB
+
+=== FILE STRUCTURE ===
+/client (React app)
+  /src
+    /components (Navbar, Footer, FoodCard, ThemeContext, AdminSidebar)
+    /pages (Home, Menu, About, Contact, Order, Admin/Login, Admin/Dashboard, Admin/MenuManager, Admin/ThemeSettings, Admin/RestaurantInfo, Admin/Orders)
+    /context (ThemeContext.jsx, AuthContext.jsx, CartContext.jsx)
+    App.jsx
+    main.jsx
+
+/server
+  /models (User, MenuItem, Order, Settings)
+  /routes (auth, menu, orders, settings)
+  /middleware (authMiddleware, adminMiddleware)
+  server.js
+  seed.js
+
+package.json (root - with concurrently to run both)
+
+=== IMPORTANT RULES ===
+- Mobile responsive (hamburger menu on small screens)
+- Protected admin routes (redirect to login if not authenticated)
+- All admin changes update main website live
+- CORS configured for local development
+- .env file for MongoDB URI and JWT secret
+- README with setup steps: npm install, npm run seed, npm run dev
+
+Show ALL complete files with full code. Start with package.json files, then backend, then frontend. Do not skip any file.
