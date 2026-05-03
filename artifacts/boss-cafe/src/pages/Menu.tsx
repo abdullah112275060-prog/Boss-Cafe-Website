@@ -1,20 +1,21 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { menuData, Category } from "@/data/menuData";
+import { Category } from "@/data/menuData";
+import { useAdmin } from "@/context/AdminContext";
 import FoodCard from "@/components/FoodCard";
 
 const categories: Category[] = ["Burgers", "Drinks", "Deals", "Desserts", "Sides"];
 
 export default function Menu() {
+  const { menuItems } = useAdmin();
   const [activeCategory, setActiveCategory] = useState<Category | "All">("All");
 
   const filtered = activeCategory === "All"
-    ? menuData
-    : menuData.filter((item) => item.category === activeCategory);
+    ? menuItems
+    : menuItems.filter((item) => item.category === activeCategory);
 
   return (
     <div className="pt-20 pb-16 min-h-screen">
-      {/* Header */}
       <div
         className="py-16 px-4 text-center text-white"
         style={{ backgroundColor: "var(--theme-secondary)" }}
@@ -39,7 +40,6 @@ export default function Menu() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Category Filter */}
         <div className="flex flex-wrap items-center justify-center gap-3 py-8" data-testid="menu-category-filter">
           {(["All", ...categories] as (Category | "All")[]).map((cat) => (
             <button
@@ -58,12 +58,10 @@ export default function Menu() {
           ))}
         </div>
 
-        {/* Count */}
         <p className="text-sm opacity-50 mb-6 text-center" style={{ color: "var(--theme-text)" }}>
           {filtered.length} item{filtered.length !== 1 ? "s" : ""}{activeCategory !== "All" ? ` in ${activeCategory}` : ""}
         </p>
 
-        {/* Grid */}
         <AnimatePresence mode="wait">
           <motion.div
             key={activeCategory}

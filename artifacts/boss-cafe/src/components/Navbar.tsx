@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { Menu, X, ShoppingCart } from "lucide-react";
 import { useTheme, ThemeName } from "@/context/ThemeContext";
 import { useCart } from "@/context/CartContext";
+import { useAdmin } from "@/context/AdminContext";
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -22,6 +23,7 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { theme, setTheme } = useTheme();
   const { itemCount } = useCart();
+  const { restaurantInfo, isRestaurantOpen } = useAdmin();
   const [location] = useLocation();
 
   useEffect(() => {
@@ -38,9 +40,7 @@ export default function Navbar() {
     <nav
       className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
       style={{
-        backgroundColor: scrolled || mobileOpen
-          ? "var(--theme-secondary)"
-          : "transparent",
+        backgroundColor: scrolled || mobileOpen ? "var(--theme-secondary)" : "transparent",
         boxShadow: scrolled ? "0 2px 20px rgba(0,0,0,0.15)" : "none",
       }}
       data-testid="navbar"
@@ -49,13 +49,29 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16 lg:h-20">
           {/* Logo */}
           <Link href="/" data-testid="link-logo">
-            <span
-              className="text-2xl lg:text-3xl font-black tracking-widest cursor-pointer"
-              style={{ color: "var(--theme-primary)" }}
-            >
-              BOSS
-              <span style={{ color: "var(--theme-accent)" }}>CAFÉ</span>
-            </span>
+            <div className="flex items-center gap-2 cursor-pointer">
+              <span className="text-2xl lg:text-3xl font-black tracking-widest" style={{ color: "var(--theme-primary)" }}>
+                BOSS
+              </span>
+              <span className="text-2xl lg:text-3xl font-black tracking-widest" style={{ color: "var(--theme-accent)" }}>
+                CAFÉ
+              </span>
+              {/* Live status indicator */}
+              <span
+                className="hidden sm:flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full ml-1"
+                style={{
+                  backgroundColor: isRestaurantOpen ? "rgba(16,185,129,0.2)" : "rgba(239,68,68,0.2)",
+                  color: isRestaurantOpen ? "#10b981" : "#ef4444",
+                }}
+                data-testid="text-restaurant-status"
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full"
+                  style={{ backgroundColor: isRestaurantOpen ? "#10b981" : "#ef4444" }}
+                />
+                {isRestaurantOpen ? "Open" : "Closed"}
+              </span>
+            </div>
           </Link>
 
           {/* Desktop Nav */}
@@ -65,9 +81,7 @@ export default function Navbar() {
                 <span
                   className="text-sm font-semibold tracking-wide uppercase cursor-pointer transition-colors duration-200"
                   style={{
-                    color: location === link.href
-                      ? "var(--theme-accent)"
-                      : "#ffffff",
+                    color: location === link.href ? "var(--theme-accent)" : "#ffffff",
                     opacity: location === link.href ? 1 : 0.85,
                   }}
                 >
@@ -77,9 +91,8 @@ export default function Navbar() {
             ))}
           </div>
 
-          {/* Right: Theme Switcher + Order + Cart */}
+          {/* Right: Theme Switcher + Order */}
           <div className="hidden md:flex items-center gap-4">
-            {/* Theme switcher */}
             <div className="flex items-center gap-2" data-testid="theme-switcher">
               {(Object.keys(themeColors) as ThemeName[]).map((t) => (
                 <button
@@ -99,8 +112,6 @@ export default function Navbar() {
                 />
               ))}
             </div>
-
-            {/* Order Now */}
             <Link href="/order" data-testid="link-order-now">
               <button
                 className="relative px-5 py-2 rounded-full text-sm font-bold tracking-wide text-white transition-all duration-200 hover:scale-105 cursor-pointer"
@@ -111,7 +122,7 @@ export default function Navbar() {
                 {itemCount > 0 && (
                   <span
                     className="absolute -top-2 -right-2 text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center"
-                    style={{ backgroundColor: "var(--theme-accent)", color: "var(--theme-secondary)" }}
+                    style={{ backgroundColor: "var(--theme-accent)", color: "var(--theme-secondary)", fontSize: 10 }}
                   >
                     {itemCount}
                   </span>
@@ -120,7 +131,7 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Mobile: Cart + Hamburger */}
+          {/* Mobile */}
           <div className="flex md:hidden items-center gap-3">
             <Link href="/order" data-testid="link-mobile-cart">
               <button className="relative text-white p-1 cursor-pointer" data-testid="button-mobile-cart">
@@ -148,10 +159,7 @@ export default function Navbar() {
 
       {/* Mobile Menu */}
       {mobileOpen && (
-        <div
-          className="md:hidden border-t border-white/10"
-          style={{ backgroundColor: "var(--theme-secondary)" }}
-        >
+        <div className="md:hidden border-t border-white/10" style={{ backgroundColor: "var(--theme-secondary)" }}>
           <div className="px-4 py-4 flex flex-col gap-4">
             {navLinks.map((link) => (
               <Link key={link.href} href={link.href} data-testid={`link-mobile-nav-${link.label.toLowerCase()}`}>
@@ -171,7 +179,6 @@ export default function Navbar() {
                 Order Now
               </button>
             </Link>
-            {/* Mobile theme switcher */}
             <div className="flex items-center gap-3 pt-1" data-testid="theme-switcher-mobile">
               <span className="text-xs text-white/60 uppercase tracking-wide">Theme</span>
               {(Object.keys(themeColors) as ThemeName[]).map((t) => (
