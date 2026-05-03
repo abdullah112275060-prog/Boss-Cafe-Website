@@ -16,6 +16,28 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
+## Artifacts
+
+### Boss Cafe (`artifacts/boss-cafe`) — `/`
+A complete restaurant website for "Boss Cafe" — a premium Pakistani fast food chain.
+
+**Pages:**
+- `/` — Home (hero, categories, featured items, testimonials)
+- `/menu` — Full menu with category filtering
+- `/about` — Restaurant story, values, team
+- `/contact` — Contact form, address, map placeholder
+- `/order` — Order online with persistent cart sidebar
+
+**Features:**
+- 3 switchable themes: Classic Red, Dark Luxury, Fresh Green (ThemeContext)
+- Persistent cart with quantity controls (CartContext)
+- Mobile-responsive with hamburger nav
+- framer-motion animations throughout
+- Menu data in `src/data/menuData.ts` (32 items across 5 categories)
+
+### API Server (`artifacts/api-server`) — `/api`
+Express 5 backend with health check endpoint.
+
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages

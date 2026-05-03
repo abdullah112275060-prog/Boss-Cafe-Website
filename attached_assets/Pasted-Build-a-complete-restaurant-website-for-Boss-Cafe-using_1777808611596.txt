@@ -1,0 +1,52 @@
+Build a complete restaurant website for "Boss Cafe" using React + Tailwind CSS. This is a premium Pakistani restaurant website similar to McDonald's Pakistan (https://www.mcdonalds.com.pk).
+
+PAGES REQUIRED:
+1. Home page — hero section with large food banner, welcome text, featured items
+2. Menu page — full menu with categories (Burgers, Drinks, Deals, Desserts, Sides)
+3. About Us page — restaurant story, team, values
+4. Contact page — address, phone, map placeholder, contact form
+5. Order Online page — simple order flow with cart
+
+DESIGN REQUIREMENTS:
+- The website must support 3 THEMES that user can switch between:
+  Theme 1 (Classic Red): Primary #E63946, secondary #1D3557, accent gold #F4A261
+  Theme 2 (Dark Luxury): Primary #1A1A2E, secondary #E94560, accent #F5A623
+  Theme 3 (Fresh Green): Primary #2D6A4F, secondary #F4A261, accent #FFFFFF
+- Theme switcher button visible in navbar (3 colored circles)
+- All colors, backgrounds, buttons must change when theme switches
+- Smooth CSS transitions on theme change
+
+NAVBAR:
+- Boss Cafe logo (text-based, stylish)
+- Navigation links: Home, Menu, About, Contact, Order Now
+- Theme switcher (3 dots/circles)
+- Sticky navbar with scroll effect
+
+HERO SECTION:
+- Full-width banner with food background image (use unsplash food URL)
+- "Welcome to Boss Cafe" heading
+- Tagline: "Taste the Difference"
+- Two CTA buttons: "Order Now" and "View Menu"
+
+MENU SECTION:
+- Category tabs/filter buttons
+- Food cards with: image (unsplash), name, description, price in PKR
+- Add to cart button on each card
+- At least 6 items per category
+
+FOOTER:
+- Social media links
+- Quick links
+- Contact info
+- Copyright Boss Cafe 2024
+
+TECHNICAL:
+- React with useState, useContext for theme
+- ThemeContext to wrap entire app
+- React Router for navigation
+- All data stored in a data.js file (menu items, categories)
+- Mobile responsive (hamburger menu on mobile)
+- CSS transitions everywhere
+- No external UI libraries except Tailwind
+
+Start with App.jsx, then ThemeContext.jsx, then data.js, then each page component. Show complete working code.
