@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { Menu, X, ShoppingCart } from "lucide-react";
-import { useTheme, ThemeName } from "@/context/ThemeContext";
 import { useCart } from "@/context/CartContext";
 import { useAdmin } from "@/context/AdminContext";
 
@@ -12,18 +11,11 @@ const navLinks = [
   { label: "Contact", href: "/contact" },
 ];
 
-const themeColors: Record<ThemeName, { dot: string; label: string }> = {
-  classic: { dot: "#E63946", label: "Classic Red" },
-  dark: { dot: "#E94560", label: "Dark Luxury" },
-  fresh: { dot: "#2D6A4F", label: "Fresh Green" },
-};
-
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { theme, setTheme } = useTheme();
   const { itemCount } = useCart();
-  const { restaurantInfo, isRestaurantOpen } = useAdmin();
+  const { isRestaurantOpen } = useAdmin();
   const [location] = useLocation();
 
   useEffect(() => {
@@ -56,7 +48,6 @@ export default function Navbar() {
               <span className="text-2xl lg:text-3xl font-black tracking-widest" style={{ color: "var(--theme-accent)" }}>
                 CAFÉ
               </span>
-              {/* Live status indicator */}
               <span
                 className="hidden sm:flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full ml-1"
                 style={{
@@ -91,27 +82,8 @@ export default function Navbar() {
             ))}
           </div>
 
-          {/* Right: Theme Switcher + Order */}
+          {/* Right: Order button only */}
           <div className="hidden md:flex items-center gap-4">
-            <div className="flex items-center gap-2" data-testid="theme-switcher">
-              {(Object.keys(themeColors) as ThemeName[]).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTheme(t)}
-                  title={themeColors[t].label}
-                  data-testid={`button-theme-${t}`}
-                  className="rounded-full transition-all duration-200 cursor-pointer"
-                  style={{
-                    width: theme === t ? 18 : 14,
-                    height: theme === t ? 18 : 14,
-                    backgroundColor: themeColors[t].dot,
-                    border: theme === t ? "3px solid white" : "2px solid rgba(255,255,255,0.4)",
-                    outline: theme === t ? `2px solid ${themeColors[t].dot}` : "none",
-                    outlineOffset: 2,
-                  }}
-                />
-              ))}
-            </div>
             <Link href="/order" data-testid="link-order-now">
               <button
                 className="relative px-5 py-2 rounded-full text-sm font-bold tracking-wide text-white transition-all duration-200 hover:scale-105 cursor-pointer"
@@ -179,23 +151,6 @@ export default function Navbar() {
                 Order Now
               </button>
             </Link>
-            <div className="flex items-center gap-3 pt-1" data-testid="theme-switcher-mobile">
-              <span className="text-xs text-white/60 uppercase tracking-wide">Theme</span>
-              {(Object.keys(themeColors) as ThemeName[]).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTheme(t)}
-                  data-testid={`button-mobile-theme-${t}`}
-                  className="rounded-full transition-all duration-200 cursor-pointer"
-                  style={{
-                    width: theme === t ? 20 : 16,
-                    height: theme === t ? 20 : 16,
-                    backgroundColor: themeColors[t].dot,
-                    border: theme === t ? "3px solid white" : "2px solid rgba(255,255,255,0.4)",
-                  }}
-                />
-              ))}
-            </div>
           </div>
         </div>
       )}

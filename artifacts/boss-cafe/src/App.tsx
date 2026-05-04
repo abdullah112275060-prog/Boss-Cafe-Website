@@ -7,6 +7,7 @@ import { CartProvider } from "@/context/CartContext";
 import { AdminProvider } from "@/context/AdminContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import AIChatbot from "@/components/AIChatbot";
 import Home from "@/pages/Home";
 import Menu from "@/pages/Menu";
 import About from "@/pages/About";
@@ -38,6 +39,7 @@ function PublicLayout() {
         </Switch>
       </main>
       <Footer />
+      <AIChatbot />
     </div>
   );
 }

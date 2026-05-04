@@ -25,12 +25,18 @@ export interface RestaurantInfo {
 }
 
 export interface Order {
-  id: string;
+  id: number;
+  orderId: string;
   customerName: string;
-  items: string;
-  total: number;
-  status: "Pending" | "Preparing" | "Ready" | "Delivered";
-  time: string;
+  customerPhone: string;
+  customerEmail: string;
+  customerWhatsapp: string;
+  deliveryAddress: string;
+  orderType: "delivery" | "dine-in";
+  items: { menuItemId: number; name: string; quantity: number; price: number }[];
+  totalAmount: number;
+  status: "pending" | "preparing" | "ready" | "delivered";
+  createdAt: string;
 }
 
 const API_BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/api`;
@@ -72,6 +78,23 @@ function toFrontendRestaurantInfo(raw: Record<string, unknown>): RestaurantInfo 
   };
 }
 
+function toFrontendOrder(raw: Record<string, unknown>): Order {
+  return {
+    id: raw.id as number,
+    orderId: raw.orderId as string,
+    customerName: raw.customerName as string,
+    customerPhone: (raw.customerPhone as string) ?? "",
+    customerEmail: (raw.customerEmail as string) ?? "",
+    customerWhatsapp: (raw.customerWhatsapp as string) ?? "",
+    deliveryAddress: (raw.deliveryAddress as string) ?? "",
+    orderType: ((raw.orderType as string) === "dine-in" ? "dine-in" : "delivery") as "delivery" | "dine-in",
+    items: (raw.items as Order["items"]) ?? [],
+    totalAmount: raw.totalAmount as number,
+    status: raw.status as Order["status"],
+    createdAt: raw.createdAt as string,
+  };
+}
+
 interface AdminContextType {
   isAuthenticated: boolean;
   token: string | null;
@@ -87,17 +110,11 @@ interface AdminContextType {
   isRestaurantOpen: boolean;
   toggleRestaurantOpen: () => Promise<void>;
   orders: Order[];
-  updateOrderStatus: (id: string, status: Order["status"]) => void;
+  ordersLoading: boolean;
+  refreshOrders: () => Promise<void>;
+  updateOrderStatus: (id: number, status: Order["status"]) => Promise<void>;
+  deleteOrder: (id: number) => Promise<void>;
   todayOrderCount: number;
-}
-
-function generateMockOrders(): Order[] {
-  const names = ["Ahmed Khan", "Sara Malik", "Bilal Hussain", "Fatima Ali", "Usman Raza", "Ayesha Siddiqui", "Hassan Tariq", "Zara Iqbal", "Omar Sheikh", "Nadia Baig"];
-  const itemSets = ["Classic Boss Burger x2, Boss Cola x2", "Family Feast, Crispy Fries x2", "Zinger Deal, Oreo Milkshake", "Boss Combo, Cheesecake Slice", "Double Smash, Loaded Fries, Mango Shake", "Student Deal x3", "Tower Burger, Vanilla Sundae, Ice Tea", "BBQ Crunch x2, Onion Rings, Fresh Lemonade", "Weekend Special", "Chicken Fillet x2, Garlic Bread, Boss Cola x2"];
-  const statuses: Order["status"][] = ["Pending", "Preparing", "Ready", "Delivered"];
-  const times = ["11:32 AM", "12:05 PM", "12:48 PM", "1:15 PM", "2:00 PM", "2:33 PM", "3:10 PM", "3:45 PM", "4:22 PM", "5:01 PM"];
-  const totals = [899, 2199, 799, 1549, 1199, 2097, 879, 1298, 1499, 1040];
-  return names.map((name, i) => ({ id: `ORD-${1000 + i}`, customerName: name, items: itemSets[i], total: totals[i], status: statuses[i % 4], time: times[i] }));
 }
 
 const AdminContext = createContext<AdminContextType | undefined>(undefined);
@@ -109,7 +126,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [menuLoading, setMenuLoading] = useState(true);
   const [restaurantInfo, setRestaurantInfo] = useState<RestaurantInfo>(defaultRestaurantInfo);
   const [isRestaurantOpen, setIsRestaurantOpen] = useState(true);
-  const [orders, setOrders] = useState<Order[]>(generateMockOrders);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
   const tokenRef = useRef(token);
   tokenRef.current = token;
 
@@ -137,9 +155,26 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       if (!res.ok) return;
       const data = await res.json() as Record<string, unknown>;
       setRestaurantInfo(toFrontendRestaurantInfo(data));
-      setIsRestaurantOpen(data.isOpen as boolean ?? true);
+      setIsRestaurantOpen((data.isOpen as boolean) ?? true);
     } catch {
       // keep defaults
+    }
+  }, []);
+
+  const refreshOrders = useCallback(async () => {
+    if (!tokenRef.current) return;
+    setOrdersLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/orders`, {
+        headers: { Authorization: `Bearer ${tokenRef.current}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json() as Record<string, unknown>[];
+      setOrders(data.map(toFrontendOrder));
+    } catch {
+      // keep existing
+    } finally {
+      setOrdersLoading(false);
     }
   }, []);
 
@@ -147,6 +182,17 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     void fetchMenu();
     void fetchSettings();
   }, [fetchMenu, fetchSettings]);
+
+  useEffect(() => {
+    if (isAuthenticated) void refreshOrders();
+  }, [isAuthenticated, refreshOrders]);
+
+  // Poll orders every 30s when authenticated
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const interval = setInterval(() => void refreshOrders(), 30_000);
+    return () => clearInterval(interval);
+  }, [isAuthenticated, refreshOrders]);
 
   const login = useCallback(async (username: string, password: string): Promise<boolean> => {
     try {
@@ -170,6 +216,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     setToken(null);
     setIsAuthenticated(false);
+    setOrders([]);
     localStorage.removeItem("bosscafe_admin_token");
     localStorage.removeItem("bosscafe_admin_auth");
   }, []);
@@ -185,7 +232,6 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       const created = await res.json() as Record<string, unknown>;
       setMenuItems((prev) => [...prev, toFrontendMenuItem(created)]);
     } catch {
-      // fallback: add locally
       setMenuItems((prev) => [...prev, { ...item, id: `local-${Date.now()}` }]);
     }
   }, [authHeaders]);
@@ -251,9 +297,30 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     }
   }, [isRestaurantOpen, authHeaders]);
 
-  const updateOrderStatus = useCallback((id: string, status: Order["status"]) => {
+  const updateOrderStatus = useCallback(async (id: number, status: Order["status"]) => {
     setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
-  }, []);
+    try {
+      await fetch(`${API_BASE}/orders/${id}/status`, {
+        method: "PUT",
+        headers: authHeaders(),
+        body: JSON.stringify({ status }),
+      });
+    } catch {
+      // optimistic already applied
+    }
+  }, [authHeaders]);
+
+  const deleteOrder = useCallback(async (id: number) => {
+    setOrders((prev) => prev.filter((o) => o.id !== id));
+    try {
+      await fetch(`${API_BASE}/orders/${id}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+    } catch {
+      // optimistic already applied
+    }
+  }, [authHeaders]);
 
   return (
     <AdminContext.Provider
@@ -272,7 +339,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         isRestaurantOpen,
         toggleRestaurantOpen,
         orders,
+        ordersLoading,
+        refreshOrders,
         updateOrderStatus,
+        deleteOrder,
         todayOrderCount: orders.length,
       }}
     >
