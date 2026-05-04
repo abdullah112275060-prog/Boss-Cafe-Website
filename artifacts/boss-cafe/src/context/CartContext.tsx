@@ -8,8 +8,8 @@ export interface CartItem extends MenuItem {
 interface CartContextType {
   items: CartItem[];
   addToCart: (item: MenuItem) => void;
-  removeFromCart: (itemId: string) => void;
-  updateQuantity: (itemId: string, quantity: number) => void;
+  removeFromCart: (itemId: string | number) => void;
+  updateQuantity: (itemId: string | number, quantity: number) => void;
   clearCart: () => void;
   total: number;
   itemCount: number;
@@ -32,11 +32,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const removeFromCart = (itemId: string) => {
+  const removeFromCart = (itemId: string | number) => {
     setItems((current) => current.filter((i) => i.id !== itemId));
   };
 
-  const updateQuantity = (itemId: string, quantity: number) => {
+  const updateQuantity = (itemId: string | number, quantity: number) => {
     if (quantity < 1) {
       removeFromCart(itemId);
       return;

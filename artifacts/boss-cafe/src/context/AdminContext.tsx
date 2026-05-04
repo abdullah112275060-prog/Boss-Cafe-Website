@@ -39,6 +39,16 @@ export interface Order {
   createdAt: string;
 }
 
+export interface ContactMessage {
+  id: number;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
 const API_BASE = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/api`;
 
 const defaultRestaurantInfo: RestaurantInfo = {
@@ -53,52 +63,26 @@ const defaultRestaurantInfo: RestaurantInfo = {
   twitter: "https://twitter.com",
 };
 
-function toFrontendMenuItem(raw: Record<string, unknown>): MenuItem {
-  return {
-    id: String(raw.id),
-    name: raw.name as string,
-    description: raw.description as string,
-    price: raw.price as number,
-    category: raw.category as Category,
-    imageUrl: (raw.imageUrl ?? raw.image_url) as string,
-  };
+function toMenuItem(raw: Record<string, unknown>): MenuItem {
+  return { id: String(raw.id), name: raw.name as string, description: raw.description as string, price: raw.price as number, category: raw.category as Category, imageUrl: (raw.imageUrl ?? raw.image_url) as string };
 }
 
-function toFrontendRestaurantInfo(raw: Record<string, unknown>): RestaurantInfo {
-  return {
-    name: raw.name as string,
-    tagline: raw.tagline as string,
-    address: raw.address as string,
-    phone: raw.phone as string,
-    email: raw.email as string,
-    hours: (raw.openingHours ?? raw.hours) as string,
-    facebook: raw.facebook as string,
-    instagram: raw.instagram as string,
-    twitter: raw.twitter as string,
-  };
+function toRestaurantInfo(raw: Record<string, unknown>): RestaurantInfo {
+  return { name: raw.name as string, tagline: raw.tagline as string, address: raw.address as string, phone: raw.phone as string, email: raw.email as string, hours: (raw.openingHours ?? raw.hours) as string, facebook: raw.facebook as string, instagram: raw.instagram as string, twitter: raw.twitter as string };
 }
 
-function toFrontendOrder(raw: Record<string, unknown>): Order {
-  return {
-    id: raw.id as number,
-    orderId: raw.orderId as string,
-    customerName: raw.customerName as string,
-    customerPhone: (raw.customerPhone as string) ?? "",
-    customerEmail: (raw.customerEmail as string) ?? "",
-    customerWhatsapp: (raw.customerWhatsapp as string) ?? "",
-    deliveryAddress: (raw.deliveryAddress as string) ?? "",
-    orderType: ((raw.orderType as string) === "dine-in" ? "dine-in" : "delivery") as "delivery" | "dine-in",
-    items: (raw.items as Order["items"]) ?? [],
-    totalAmount: raw.totalAmount as number,
-    status: raw.status as Order["status"],
-    createdAt: raw.createdAt as string,
-  };
+function toOrder(raw: Record<string, unknown>): Order {
+  return { id: raw.id as number, orderId: raw.orderId as string, customerName: raw.customerName as string, customerPhone: (raw.customerPhone as string) ?? "", customerEmail: (raw.customerEmail as string) ?? "", customerWhatsapp: (raw.customerWhatsapp as string) ?? "", deliveryAddress: (raw.deliveryAddress as string) ?? "", orderType: ((raw.orderType as string) === "dine-in" ? "dine-in" : "delivery") as "delivery" | "dine-in", items: (raw.items as Order["items"]) ?? [], totalAmount: raw.totalAmount as number, status: raw.status as Order["status"], createdAt: raw.createdAt as string };
+}
+
+function toMessage(raw: Record<string, unknown>): ContactMessage {
+  return { id: raw.id as number, name: raw.name as string, email: raw.email as string, subject: (raw.subject as string) ?? "", message: raw.message as string, isRead: raw.isRead as boolean, createdAt: raw.createdAt as string };
 }
 
 interface AdminContextType {
   isAuthenticated: boolean;
   token: string | null;
-  login: (username: string, password: string) => Promise<boolean>;
+  login: (u: string, p: string) => Promise<boolean>;
   logout: () => void;
   menuItems: MenuItem[];
   menuLoading: boolean;
@@ -115,6 +99,11 @@ interface AdminContextType {
   updateOrderStatus: (id: number, status: Order["status"]) => Promise<void>;
   deleteOrder: (id: number) => Promise<void>;
   todayOrderCount: number;
+  messages: ContactMessage[];
+  messagesLoading: boolean;
+  refreshMessages: () => Promise<void>;
+  markMessageRead: (id: number) => Promise<void>;
+  deleteMessage: (id: number) => Promise<void>;
 }
 
 const AdminContext = createContext<AdminContextType | undefined>(undefined);
@@ -128,25 +117,18 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [isRestaurantOpen, setIsRestaurantOpen] = useState(true);
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
+  const [messagesLoading, setMessagesLoading] = useState(false);
   const tokenRef = useRef(token);
   tokenRef.current = token;
 
-  const authHeaders = useCallback((): HeadersInit => ({
-    "Content-Type": "application/json",
-    ...(tokenRef.current ? { Authorization: `Bearer ${tokenRef.current}` } : {}),
-  }), []);
+  const authHeaders = useCallback((): HeadersInit => ({ "Content-Type": "application/json", ...(tokenRef.current ? { Authorization: `Bearer ${tokenRef.current}` } : {}) }), []);
 
   const fetchMenu = useCallback(async () => {
     try {
       const res = await fetch(`${API_BASE}/menu`);
-      if (!res.ok) return;
-      const data = await res.json() as Record<string, unknown>[];
-      setMenuItems(data.map(toFrontendMenuItem));
-    } catch {
-      // keep fallback data
-    } finally {
-      setMenuLoading(false);
-    }
+      if (res.ok) setMenuItems((await res.json() as Record<string, unknown>[]).map(toMenuItem));
+    } catch { /* keep fallback */ } finally { setMenuLoading(false); }
   }, []);
 
   const fetchSettings = useCallback(async () => {
@@ -154,198 +136,102 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       const res = await fetch(`${API_BASE}/settings`);
       if (!res.ok) return;
       const data = await res.json() as Record<string, unknown>;
-      setRestaurantInfo(toFrontendRestaurantInfo(data));
+      setRestaurantInfo(toRestaurantInfo(data));
       setIsRestaurantOpen((data.isOpen as boolean) ?? true);
-    } catch {
-      // keep defaults
-    }
+    } catch { /* keep defaults */ }
   }, []);
 
   const refreshOrders = useCallback(async () => {
     if (!tokenRef.current) return;
     setOrdersLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/orders`, {
-        headers: { Authorization: `Bearer ${tokenRef.current}` },
-      });
-      if (!res.ok) return;
-      const data = await res.json() as Record<string, unknown>[];
-      setOrders(data.map(toFrontendOrder));
-    } catch {
-      // keep existing
-    } finally {
-      setOrdersLoading(false);
-    }
+      const res = await fetch(`${API_BASE}/orders`, { headers: { Authorization: `Bearer ${tokenRef.current}` } });
+      if (res.ok) setOrders((await res.json() as Record<string, unknown>[]).map(toOrder));
+    } catch { /* keep */ } finally { setOrdersLoading(false); }
   }, []);
 
-  useEffect(() => {
-    void fetchMenu();
-    void fetchSettings();
-  }, [fetchMenu, fetchSettings]);
+  const refreshMessages = useCallback(async () => {
+    if (!tokenRef.current) return;
+    setMessagesLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/messages`, { headers: { Authorization: `Bearer ${tokenRef.current}` } });
+      if (res.ok) setMessages((await res.json() as Record<string, unknown>[]).map(toMessage));
+    } catch { /* keep */ } finally { setMessagesLoading(false); }
+  }, []);
 
-  useEffect(() => {
-    if (isAuthenticated) void refreshOrders();
-  }, [isAuthenticated, refreshOrders]);
-
-  // Poll orders every 30s when authenticated
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    const interval = setInterval(() => void refreshOrders(), 30_000);
-    return () => clearInterval(interval);
-  }, [isAuthenticated, refreshOrders]);
+  useEffect(() => { void fetchMenu(); void fetchSettings(); }, [fetchMenu, fetchSettings]);
+  useEffect(() => { if (isAuthenticated) { void refreshOrders(); void refreshMessages(); } }, [isAuthenticated, refreshOrders, refreshMessages]);
+  useEffect(() => { if (!isAuthenticated) return; const iv = setInterval(() => { void refreshOrders(); void refreshMessages(); }, 30_000); return () => clearInterval(iv); }, [isAuthenticated, refreshOrders, refreshMessages]);
 
   const login = useCallback(async (username: string, password: string): Promise<boolean> => {
     try {
-      const res = await fetch(`${API_BASE}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
+      const res = await fetch(`${API_BASE}/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
       if (!res.ok) return false;
       const data = await res.json() as { token: string };
-      setToken(data.token);
-      setIsAuthenticated(true);
+      setToken(data.token); setIsAuthenticated(true);
       localStorage.setItem("bosscafe_admin_token", data.token);
-      localStorage.setItem("bosscafe_admin_auth", "true");
       return true;
-    } catch {
-      return false;
-    }
+    } catch { return false; }
   }, []);
 
   const logout = useCallback(() => {
-    setToken(null);
-    setIsAuthenticated(false);
-    setOrders([]);
+    setToken(null); setIsAuthenticated(false); setOrders([]); setMessages([]);
     localStorage.removeItem("bosscafe_admin_token");
-    localStorage.removeItem("bosscafe_admin_auth");
   }, []);
 
   const addMenuItem = useCallback(async (item: Omit<MenuItem, "id">) => {
     try {
-      const res = await fetch(`${API_BASE}/menu`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ ...item, imageUrl: item.imageUrl, isAvailable: true }),
-      });
-      if (!res.ok) throw new Error("Failed to add item");
-      const created = await res.json() as Record<string, unknown>;
-      setMenuItems((prev) => [...prev, toFrontendMenuItem(created)]);
-    } catch {
-      setMenuItems((prev) => [...prev, { ...item, id: `local-${Date.now()}` }]);
-    }
+      const res = await fetch(`${API_BASE}/menu`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ ...item, isAvailable: true }) });
+      if (res.ok) { const created = await res.json() as Record<string, unknown>; setMenuItems((p) => [...p, toMenuItem(created)]); return; }
+    } catch { /* fall through */ }
+    setMenuItems((p) => [...p, { ...item, id: `local-${Date.now()}` }]);
   }, [authHeaders]);
 
   const updateMenuItem = useCallback(async (item: MenuItem) => {
     try {
-      const res = await fetch(`${API_BASE}/menu/${item.id}`, {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify({ ...item, imageUrl: item.imageUrl }),
-      });
-      if (!res.ok) throw new Error("Failed to update item");
-      const updated = await res.json() as Record<string, unknown>;
-      setMenuItems((prev) => prev.map((m) => (String(m.id) === String(item.id) ? toFrontendMenuItem(updated) : m)));
-    } catch {
-      setMenuItems((prev) => prev.map((m) => (String(m.id) === String(item.id) ? item : m)));
-    }
+      const res = await fetch(`${API_BASE}/menu/${item.id}`, { method: "PUT", headers: authHeaders(), body: JSON.stringify(item) });
+      if (res.ok) { const u = await res.json() as Record<string, unknown>; setMenuItems((p) => p.map((m) => String(m.id) === String(item.id) ? toMenuItem(u) : m)); return; }
+    } catch { /* fall through */ }
+    setMenuItems((p) => p.map((m) => String(m.id) === String(item.id) ? item : m));
   }, [authHeaders]);
 
   const deleteMenuItem = useCallback(async (id: string | number) => {
-    try {
-      await fetch(`${API_BASE}/menu/${id}`, { method: "DELETE", headers: authHeaders() });
-    } catch {
-      // best effort
-    }
-    setMenuItems((prev) => prev.filter((m) => String(m.id) !== String(id)));
+    try { await fetch(`${API_BASE}/menu/${id}`, { method: "DELETE", headers: authHeaders() }); } catch { /* best effort */ }
+    setMenuItems((p) => p.filter((m) => String(m.id) !== String(id)));
   }, [authHeaders]);
 
   const updateRestaurantInfo = useCallback(async (info: RestaurantInfo) => {
     setRestaurantInfo(info);
-    try {
-      await fetch(`${API_BASE}/settings`, {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify({
-          name: info.name,
-          tagline: info.tagline,
-          address: info.address,
-          phone: info.phone,
-          email: info.email,
-          openingHours: info.hours,
-          facebook: info.facebook,
-          instagram: info.instagram,
-          twitter: info.twitter,
-        }),
-      });
-    } catch {
-      // optimistic update already applied
-    }
+    try { await fetch(`${API_BASE}/settings`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ name: info.name, tagline: info.tagline, address: info.address, phone: info.phone, email: info.email, openingHours: info.hours, facebook: info.facebook, instagram: info.instagram, twitter: info.twitter }) }); } catch { /* optimistic */ }
   }, [authHeaders]);
 
   const toggleRestaurantOpen = useCallback(async () => {
-    const next = !isRestaurantOpen;
-    setIsRestaurantOpen(next);
-    try {
-      await fetch(`${API_BASE}/settings`, {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify({ isOpen: next }),
-      });
-    } catch {
-      // optimistic
-    }
+    const next = !isRestaurantOpen; setIsRestaurantOpen(next);
+    try { await fetch(`${API_BASE}/settings`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ isOpen: next }) }); } catch { /* optimistic */ }
   }, [isRestaurantOpen, authHeaders]);
 
   const updateOrderStatus = useCallback(async (id: number, status: Order["status"]) => {
-    setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o)));
-    try {
-      await fetch(`${API_BASE}/orders/${id}/status`, {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify({ status }),
-      });
-    } catch {
-      // optimistic already applied
-    }
+    setOrders((p) => p.map((o) => o.id === id ? { ...o, status } : o));
+    try { await fetch(`${API_BASE}/orders/${id}/status`, { method: "PUT", headers: authHeaders(), body: JSON.stringify({ status }) }); } catch { /* optimistic */ }
   }, [authHeaders]);
 
   const deleteOrder = useCallback(async (id: number) => {
-    setOrders((prev) => prev.filter((o) => o.id !== id));
-    try {
-      await fetch(`${API_BASE}/orders/${id}`, {
-        method: "DELETE",
-        headers: authHeaders(),
-      });
-    } catch {
-      // optimistic already applied
-    }
+    setOrders((p) => p.filter((o) => o.id !== id));
+    try { await fetch(`${API_BASE}/orders/${id}`, { method: "DELETE", headers: authHeaders() }); } catch { /* optimistic */ }
+  }, [authHeaders]);
+
+  const markMessageRead = useCallback(async (id: number) => {
+    setMessages((p) => p.map((m) => m.id === id ? { ...m, isRead: true } : m));
+    try { await fetch(`${API_BASE}/messages/${id}/read`, { method: "PATCH", headers: authHeaders() }); } catch { /* optimistic */ }
+  }, [authHeaders]);
+
+  const deleteMessage = useCallback(async (id: number) => {
+    setMessages((p) => p.filter((m) => m.id !== id));
+    try { await fetch(`${API_BASE}/messages/${id}`, { method: "DELETE", headers: authHeaders() }); } catch { /* optimistic */ }
   }, [authHeaders]);
 
   return (
-    <AdminContext.Provider
-      value={{
-        isAuthenticated,
-        token,
-        login,
-        logout,
-        menuItems,
-        menuLoading,
-        addMenuItem,
-        updateMenuItem,
-        deleteMenuItem,
-        restaurantInfo,
-        updateRestaurantInfo,
-        isRestaurantOpen,
-        toggleRestaurantOpen,
-        orders,
-        ordersLoading,
-        refreshOrders,
-        updateOrderStatus,
-        deleteOrder,
-        todayOrderCount: orders.length,
-      }}
-    >
+    <AdminContext.Provider value={{ isAuthenticated, token, login, logout, menuItems, menuLoading, addMenuItem, updateMenuItem, deleteMenuItem, restaurantInfo, updateRestaurantInfo, isRestaurantOpen, toggleRestaurantOpen, orders, ordersLoading, refreshOrders, updateOrderStatus, deleteOrder, todayOrderCount: orders.length, messages, messagesLoading, refreshMessages, markMessageRead, deleteMessage }}>
       {children}
     </AdminContext.Provider>
   );

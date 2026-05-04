@@ -21,6 +21,8 @@ import MenuManager from "@/pages/admin/MenuManager";
 import ThemeSettings from "@/pages/admin/ThemeSettings";
 import RestaurantInfo from "@/pages/admin/RestaurantInfo";
 import OrdersPage from "@/pages/admin/OrdersPage";
+import MessagesPage from "@/pages/admin/MessagesPage";
+import ChangePassword from "@/pages/admin/ChangePassword";
 
 const queryClient = new QueryClient();
 
@@ -48,34 +50,14 @@ function AdminSection() {
   return (
     <Switch>
       <Route path="/admin/login" component={AdminLogin} />
-      <Route path="/admin/dashboard">
-        <AdminLayout>
-          <AdminDashboard />
-        </AdminLayout>
-      </Route>
-      <Route path="/admin/menu">
-        <AdminLayout>
-          <MenuManager />
-        </AdminLayout>
-      </Route>
-      <Route path="/admin/themes">
-        <AdminLayout>
-          <ThemeSettings />
-        </AdminLayout>
-      </Route>
-      <Route path="/admin/info">
-        <AdminLayout>
-          <RestaurantInfo />
-        </AdminLayout>
-      </Route>
-      <Route path="/admin/orders">
-        <AdminLayout>
-          <OrdersPage />
-        </AdminLayout>
-      </Route>
-      <Route path="/admin">
-        <Redirect to="/admin/login" />
-      </Route>
+      <Route path="/admin/dashboard"><AdminLayout><AdminDashboard /></AdminLayout></Route>
+      <Route path="/admin/menu"><AdminLayout><MenuManager /></AdminLayout></Route>
+      <Route path="/admin/themes"><AdminLayout><ThemeSettings /></AdminLayout></Route>
+      <Route path="/admin/info"><AdminLayout><RestaurantInfo /></AdminLayout></Route>
+      <Route path="/admin/orders"><AdminLayout><OrdersPage /></AdminLayout></Route>
+      <Route path="/admin/messages"><AdminLayout><MessagesPage /></AdminLayout></Route>
+      <Route path="/admin/security"><AdminLayout><ChangePassword /></AdminLayout></Route>
+      <Route path="/admin"><Redirect to="/admin/login" /></Route>
     </Switch>
   );
 }
@@ -90,7 +72,7 @@ function Router() {
   );
 }
 
-function App() {
+export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
@@ -108,5 +90,3 @@ function App() {
     </QueryClientProvider>
   );
 }
-
-export default App;

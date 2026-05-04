@@ -23,7 +23,7 @@ export default function MenuManager() {
   const [filterCat, setFilterCat] = useState<Category | "All">("All");
   const [modalOpen, setModalOpen] = useState(false);
   const [editItem, setEditItem] = useState<MenuItem | null>(null);
-  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<string | number | null>(null);
 
   const filtered = filterCat === "All" ? menuItems : menuItems.filter((i) => i.category === filterCat);
 
@@ -61,7 +61,7 @@ export default function MenuManager() {
     reset();
   };
 
-  const confirmDelete = (id: string) => {
+  const confirmDelete = (id: string | number) => {
     deleteMenuItem(id);
     setDeleteConfirm(null);
   };

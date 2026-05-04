@@ -61,7 +61,7 @@ export default function Home() {
   };
   const itemVariants = {
     hidden: { opacity: 0, y: 30 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
+    show: { opacity: 1, y: 0, transition: { duration: 0.5 } },
   };
 
   return (
@@ -91,7 +91,7 @@ export default function Home() {
         ))}
 
         <motion.div style={{ opacity: heroOpacity }} className="relative z-10 text-center text-white px-4 max-w-5xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: "easeOut" }}>
+          <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
             <span
               className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.3em] uppercase px-5 py-2 rounded-full mb-8"
               style={{ backgroundColor: "var(--theme-primary)", color: "white" }}
@@ -104,7 +104,7 @@ export default function Home() {
             className="text-5xl sm:text-7xl lg:text-8xl font-black leading-none mb-5 tracking-tight"
             initial={{ opacity: 0, y: 60 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.15, ease: "easeOut" }}
+            transition={{ duration: 0.9, delay: 0.15 }}
           >
             Welcome to{" "}
             <span className="block sm:inline">
@@ -117,7 +117,7 @@ export default function Home() {
             className="text-xl sm:text-2xl mb-12 font-light opacity-90 max-w-xl mx-auto"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.35, ease: "easeOut" }}
+            transition={{ duration: 0.8, delay: 0.35 }}
           >
             {restaurantInfo.tagline}
           </motion.p>
@@ -126,7 +126,7 @@ export default function Home() {
             className="flex flex-col sm:flex-row items-center justify-center gap-4"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.5, ease: "easeOut" }}
+            transition={{ duration: 0.8, delay: 0.5 }}
           >
             <Link href="/order">
               <motion.button

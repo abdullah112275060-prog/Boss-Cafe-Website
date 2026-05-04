@@ -1,7 +1,7 @@
 export type Category = "Burgers" | "Drinks" | "Deals" | "Desserts" | "Sides";
 
 export interface MenuItem {
-  id: string;
+  id: string | number;
   category: Category;
   name: string;
   description: string;

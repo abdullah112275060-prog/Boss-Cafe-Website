@@ -1,77 +1,35 @@
-import { useState } from "react";
 import { motion } from "framer-motion";
-import { Check } from "lucide-react";
-import { useTheme, ThemeName } from "@/context/ThemeContext";
+import { Check, Palette } from "lucide-react";
+import { useTheme, ThemeName, themes } from "@/context/ThemeContext";
 import { useToast } from "@/hooks/use-toast";
 
-interface ThemeConfig {
-  name: string;
+interface ThemeMeta {
   label: string;
-  primary: string;
-  secondary: string;
-  accent: string;
-  background: string;
   description: string;
+  emoji: string;
 }
 
-const defaultThemes: Record<ThemeName, ThemeConfig> = {
-  classic: {
-    name: "classic",
-    label: "Classic Red",
-    primary: "#E63946",
-    secondary: "#1D3557",
-    accent: "#F4A261",
-    background: "#FFF8F5",
-    description: "Bold red energy. The original Boss Cafe look.",
-  },
-  dark: {
-    name: "dark",
-    label: "Dark Luxury",
-    primary: "#E94560",
-    secondary: "#1A1A2E",
-    accent: "#F5A623",
-    background: "#0F0F23",
-    description: "Premium dark aesthetic. Sophisticated and moody.",
-  },
-  fresh: {
-    name: "fresh",
-    label: "Fresh Green",
-    primary: "#2D6A4F",
-    secondary: "#1B4332",
-    accent: "#F4A261",
-    background: "#F0FDF4",
-    description: "Clean and natural. Fresh ingredients, fresh look.",
-  },
+const themeMeta: Record<ThemeName, ThemeMeta> = {
+  classic: { label: "Classic Red", description: "Bold red energy. The original Boss Cafe look.", emoji: "🔴" },
+  dark: { label: "Dark Luxury", description: "Premium dark aesthetic. Sophisticated and moody.", emoji: "🌑" },
+  fresh: { label: "Fresh Green", description: "Clean and natural. Fresh ingredients, fresh look.", emoji: "🌿" },
+  ocean: { label: "Ocean Blue", description: "Cool and calm. Deep blue vibes from the sea.", emoji: "🌊" },
+  purple: { label: "Royal Purple", description: "Bold and regal. Stand out from the crowd.", emoji: "💜" },
+  sunset: { label: "Sunset Orange", description: "Warm and energetic. Like a Lahore sunset.", emoji: "🌅" },
+  midnight: { label: "Midnight Gold", description: "Elegant dark with gold accents. Pure class.", emoji: "✨" },
 };
+
+const themeOrder: ThemeName[] = ["classic", "dark", "fresh", "ocean", "purple", "sunset", "midnight"];
 
 export default function ThemeSettings() {
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
-  const [customColors, setCustomColors] = useState<Record<ThemeName, ThemeConfig>>({ ...defaultThemes });
 
-  const handleColorChange = (themeName: ThemeName, key: keyof ThemeConfig, value: string) => {
-    setCustomColors((prev) => ({
-      ...prev,
-      [themeName]: { ...prev[themeName], [key]: value },
-    }));
-  };
-
-  const handleSave = (themeName: ThemeName) => {
-    if (theme === themeName) {
-      setTheme(themeName);
-    }
+  const handleActivate = (t: ThemeName) => {
+    setTheme(t);
     toast({
-      title: "Theme saved",
-      description: `${customColors[themeName].label} colors updated.`,
-      duration: 3000,
-    });
-  };
-
-  const handleActivate = (themeName: ThemeName) => {
-    setTheme(themeName);
-    toast({
-      title: "Theme activated",
-      description: `${customColors[themeName].label} is now active across the site.`,
+      title: `${themeMeta[t].emoji} ${themeMeta[t].label} activated!`,
+      description: "Theme is now live across the entire website.",
       duration: 2500,
     });
   };
@@ -79,103 +37,120 @@ export default function ThemeSettings() {
   return (
     <div data-testid="page-theme-settings">
       <div className="mb-8">
-        <h1 className="text-2xl font-black" style={{ color: "var(--theme-secondary)" }}>Theme Settings</h1>
+        <h1 className="text-2xl font-black flex items-center gap-2" style={{ color: "var(--theme-secondary)" }}>
+          <Palette size={22} style={{ color: "var(--theme-primary)" }} />
+          Theme Settings
+        </h1>
         <p className="text-sm opacity-50 mt-1" style={{ color: "var(--theme-text)" }}>
-          Customise and activate themes across the entire site
+          Choose from 7 themes — changes apply live across the entire website
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {(Object.keys(defaultThemes) as ThemeName[]).map((themeName, i) => {
-          const config = customColors[themeName];
-          const isActive = theme === themeName;
+      {/* Active theme preview banner */}
+      <motion.div
+        key={theme}
+        className="rounded-2xl p-5 mb-8 flex items-center gap-4"
+        style={{ backgroundColor: themes[theme].secondary, color: "white" }}
+        initial={{ opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.3 }}
+      >
+        <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shrink-0" style={{ backgroundColor: themes[theme].primary }}>
+          {themeMeta[theme].emoji}
+        </div>
+        <div className="flex-1">
+          <div className="font-black text-lg">{themeMeta[theme].label}</div>
+          <div className="text-sm opacity-60">{themeMeta[theme].description}</div>
+        </div>
+        <div className="flex gap-2">
+          {(["primary", "secondary", "accent"] as const).map((k) => (
+            <div key={k} className="w-8 h-8 rounded-full shadow-md" style={{ backgroundColor: themes[theme][k], border: "2px solid rgba(255,255,255,0.2)" }} title={k} />
+          ))}
+        </div>
+      </motion.div>
+
+      {/* Theme grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+        {themeOrder.map((t, i) => {
+          const meta = themeMeta[t];
+          const colors = themes[t];
+          const isActive = theme === t;
 
           return (
             <motion.div
-              key={themeName}
-              className="rounded-2xl overflow-hidden shadow-sm"
+              key={t}
+              className="rounded-2xl overflow-hidden shadow-sm cursor-pointer"
               style={{
                 backgroundColor: "white",
-                border: isActive ? `2px solid var(--theme-primary)` : "1.5px solid rgba(0,0,0,0.06)",
+                border: isActive ? `2.5px solid ${colors.primary}` : "1.5px solid rgba(0,0,0,0.06)",
+                boxShadow: isActive ? `0 0 0 4px ${colors.primary}22` : undefined,
               }}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
-              data-testid={`theme-card-${themeName}`}
+              transition={{ delay: i * 0.07 }}
+              whileHover={{ y: -4, boxShadow: `0 12px 30px rgba(0,0,0,0.12)` }}
+              onClick={() => handleActivate(t)}
+              data-testid={`theme-card-${t}`}
             >
-              {/* Preview bar */}
-              <div
-                className="h-20 relative flex items-center justify-center gap-2"
-                style={{ backgroundColor: config.background }}
-              >
-                <div className="w-10 h-10 rounded-full shadow-md" style={{ backgroundColor: config.primary }} />
-                <div className="w-8 h-8 rounded-full shadow-md" style={{ backgroundColor: config.secondary }} />
-                <div className="w-6 h-6 rounded-full shadow-md" style={{ backgroundColor: config.accent }} />
+              {/* Color preview bar */}
+              <div className="h-24 relative flex items-end p-3 gap-2" style={{ background: `linear-gradient(135deg, ${colors.secondary} 0%, ${colors.secondary}CC 100%)` }}>
+                {/* Decorative circles */}
+                <div className="absolute top-3 right-3 w-12 h-12 rounded-full opacity-20" style={{ backgroundColor: colors.primary }} />
+                <div className="absolute top-6 right-8 w-8 h-8 rounded-full opacity-15" style={{ backgroundColor: colors.accent }} />
+
+                {/* Color swatches */}
+                <div className="flex items-end gap-2 z-10">
+                  <div className="w-10 h-10 rounded-xl shadow-lg" style={{ backgroundColor: colors.primary }} />
+                  <div className="w-7 h-7 rounded-lg shadow-md" style={{ backgroundColor: colors.accent }} />
+                  <div className="w-5 h-5 rounded-lg shadow-sm" style={{ backgroundColor: colors.background }} />
+                </div>
+
+                {/* Active badge */}
                 {isActive && (
-                  <div
-                    className="absolute top-2 right-2 w-6 h-6 rounded-full flex items-center justify-center"
-                    style={{ backgroundColor: config.primary }}
+                  <motion.div
+                    className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold"
+                    style={{ backgroundColor: colors.primary, color: "white" }}
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", stiffness: 400 }}
                   >
-                    <Check size={13} className="text-white" />
-                  </div>
+                    <Check size={11} />
+                    Active
+                  </motion.div>
                 )}
+
+                {/* Emoji */}
+                <div className="absolute top-3 right-3 text-xl">{meta.emoji}</div>
               </div>
 
-              <div className="p-5">
-                <div className="flex items-center gap-2 mb-1">
-                  <h3 className="font-black text-base" style={{ color: "var(--theme-secondary)" }}>
-                    {config.label}
-                  </h3>
-                  {isActive && (
-                    <span
-                      className="text-xs font-bold px-2 py-0.5 rounded-full"
-                      style={{ backgroundColor: "var(--theme-primary)", color: "white" }}
-                    >
-                      Active
-                    </span>
-                  )}
+              {/* Info */}
+              <div className="p-4">
+                <div className="flex items-center justify-between mb-1">
+                  <h3 className="font-black text-sm" style={{ color: "var(--theme-secondary)" }}>{meta.label}</h3>
                 </div>
-                <p className="text-xs opacity-50 mb-5" style={{ color: "var(--theme-text)" }}>{config.description}</p>
+                <p className="text-xs opacity-50 mb-4" style={{ color: "var(--theme-text)" }}>{meta.description}</p>
 
-                {/* Color pickers */}
-                <div className="space-y-3 mb-5">
-                  {(["primary", "secondary", "accent"] as const).map((colorKey) => (
-                    <div key={colorKey} className="flex items-center gap-3">
-                      <input
-                        type="color"
-                        value={config[colorKey]}
-                        onChange={(e) => handleColorChange(themeName, colorKey, e.target.value)}
-                        className="w-8 h-8 rounded-lg cursor-pointer border-0 p-0.5"
-                        style={{ border: "1.5px solid rgba(0,0,0,0.12)" }}
-                        data-testid={`color-picker-${themeName}-${colorKey}`}
-                      />
-                      <div className="flex-1">
-                        <div className="text-xs font-bold capitalize opacity-60" style={{ color: "var(--theme-text)" }}>{colorKey}</div>
-                        <div className="text-xs font-mono opacity-40" style={{ color: "var(--theme-text)" }}>{config[colorKey]}</div>
-                      </div>
+                {/* Color hex row */}
+                <div className="flex gap-2 mb-4">
+                  {(["primary", "secondary", "accent"] as const).map((k) => (
+                    <div key={k} className="flex-1 rounded-lg py-1.5 flex flex-col items-center gap-0.5" style={{ backgroundColor: colors[k] + "12" }}>
+                      <div className="w-4 h-4 rounded-full" style={{ backgroundColor: colors[k] }} />
+                      <div className="text-[9px] font-mono opacity-50" style={{ color: "var(--theme-text)" }}>{colors[k]}</div>
                     </div>
                   ))}
                 </div>
 
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleSave(themeName)}
-                    className="flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all"
-                    style={{ border: "1.5px solid rgba(0,0,0,0.12)", color: "var(--theme-secondary)" }}
-                    data-testid={`button-save-theme-${themeName}`}
-                  >
-                    Save Colors
-                  </button>
-                  <button
-                    onClick={() => handleActivate(themeName)}
-                    disabled={isActive}
-                    className="flex-1 py-2 rounded-xl text-xs font-bold text-white cursor-pointer transition-all disabled:opacity-50"
-                    style={{ backgroundColor: isActive ? "var(--theme-secondary)" : "var(--theme-primary)" }}
-                    data-testid={`button-activate-theme-${themeName}`}
-                  >
-                    {isActive ? "Active" : "Activate"}
-                  </button>
-                </div>
+                <motion.button
+                  onClick={(e) => { e.stopPropagation(); handleActivate(t); }}
+                  disabled={isActive}
+                  className="w-full py-2 rounded-xl text-xs font-bold text-white cursor-pointer disabled:opacity-70 transition-all"
+                  style={{ backgroundColor: isActive ? colors.secondary : colors.primary }}
+                  whileHover={!isActive ? { scale: 1.03 } : {}}
+                  whileTap={!isActive ? { scale: 0.97 } : {}}
+                  data-testid={`button-activate-theme-${t}`}
+                >
+                  {isActive ? `✓ Currently Active` : `Apply ${meta.label}`}
+                </motion.button>
               </div>
             </motion.div>
           );
