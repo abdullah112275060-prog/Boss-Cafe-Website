@@ -25,8 +25,8 @@ export default function AdminLogin() {
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   const onSubmit = async (data: FormData) => {
-    await new Promise((r) => setTimeout(r, 500));
-    const success = login(data.username, data.password);
+    setLoginError("");
+    const success = await login(data.username, data.password);
     if (success) {
       setLocation("/admin/dashboard");
     } else {
