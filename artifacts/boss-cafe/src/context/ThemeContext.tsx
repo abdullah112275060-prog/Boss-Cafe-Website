@@ -11,51 +11,53 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 const themes = {
   classic: {
-    primary: "#E63946",
-    secondary: "#1D3557",
-    accent: "#F4A261",
-    background: "#FFF8F5",
-    text: "#1D3557",
+    primary: "#E8353B",
+    secondary: "#1A2F4E",
+    accent: "#F5A623",
+    background: "#FFF9F5",
+    text: "#1A2F4E",
   },
   dark: {
-    primary: "#E94560",
-    secondary: "#1A1A2E",
-    accent: "#F5A623",
-    background: "#0F0F23",
-    text: "#FFFFFF",
+    primary: "#FF3C5C",
+    secondary: "#0D0D1A",
+    accent: "#FFB800",
+    background: "#0A0A14",
+    text: "#F0F0FF",
   },
   fresh: {
-    primary: "#2D6A4F",
-    secondary: "#1B4332",
-    accent: "#F4A261",
+    primary: "#22863A",
+    secondary: "#0D2B1A",
+    accent: "#F4C430",
     background: "#F0FDF4",
-    text: "#1B4332",
-  }
+    text: "#0D2B1A",
+  },
 };
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<ThemeName>("classic");
+  const [theme, setThemeState] = useState<ThemeName>(() => {
+    try {
+      const saved = localStorage.getItem("bosscafe_theme");
+      if (saved === "classic" || saved === "dark" || saved === "fresh") return saved;
+    } catch { /* ignore */ }
+    return "classic";
+  });
+
+  const setTheme = (t: ThemeName) => {
+    setThemeState(t);
+    try { localStorage.setItem("bosscafe_theme", t); } catch { /* ignore */ }
+  };
 
   useEffect(() => {
     const root = document.documentElement;
     const activeTheme = themes[theme];
-    
-    // Add smooth transition to the body/root
-    root.style.transition = "all 0.3s ease";
-    document.body.style.transition = "all 0.3s ease";
-
-    // Set custom CSS variables for our custom styling if needed
+    root.style.transition = "background-color 0.4s ease, color 0.4s ease";
     root.style.setProperty("--theme-primary", activeTheme.primary);
     root.style.setProperty("--theme-secondary", activeTheme.secondary);
     root.style.setProperty("--theme-accent", activeTheme.accent);
     root.style.setProperty("--theme-background", activeTheme.background);
     root.style.setProperty("--theme-text", activeTheme.text);
-
-    // Override the generic shadcn variables for some specific items depending on theme
-    // We could do full HSL conversion, but we can also just use CSS variables directly for backgrounds/text
     root.style.setProperty("background-color", activeTheme.background);
     root.style.setProperty("color", activeTheme.text);
-
   }, [theme]);
 
   return (
@@ -67,8 +69,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function useTheme() {
   const context = useContext(ThemeContext);
-  if (context === undefined) {
-    throw new Error("useTheme must be used within a ThemeProvider");
-  }
+  if (context === undefined) throw new Error("useTheme must be used within a ThemeProvider");
   return context;
 }
